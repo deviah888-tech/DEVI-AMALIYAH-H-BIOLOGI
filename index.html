@@ -1,0 +1,295 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Biology Online Assessment</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;font-family:Arial,sans-serif;
+ background:#f6f3f7;color:#303040;
+}
+.container{max-width:850px;margin:25px auto;padding:15px}
+.header{
+ background:linear-gradient(135deg,#e9c9dc,#d5e6ef);
+ padding:28px;border-radius:18px;text-align:center;
+}
+.header h1{margin:5px;color:#65445b}
+.card{
+ background:white;padding:22px;border-radius:15px;
+ margin-top:18px;box-shadow:0 3px 15px #0000000b;
+}
+input{
+ width:100%;padding:13px;margin:7px 0 15px;
+ border:1px solid #ddd;border-radius:9px;font-size:15px;
+}
+button{
+ border:0;border-radius:9px;padding:12px 18px;
+ cursor:pointer;font-weight:bold;margin:4px;
+}
+.primary{background:#a76d91;color:white}
+.secondary{background:#e9e2e9;color:#51404d}
+.choice{
+ display:flex;gap:12px;margin:12px 0;
+ padding:14px;border:1px solid #ddd;border-radius:10px;
+ cursor:pointer;
+}
+.choice:has(input:checked){background:#f8eaf2;border-color:#b77c9f}
+.choice input{width:auto;margin:0}
+.progress{
+ height:10px;background:#eee;border-radius:20px;overflow:hidden;
+}
+#progressBar{height:100%;width:0;background:#b77c9f}
+.question{font-size:18px;line-height:1.6;font-weight:bold}
+.navigation{display:flex;justify-content:space-between;flex-wrap:wrap}
+.grid{
+ display:grid;grid-template-columns:repeat(6,1fr);gap:7px;margin-top:15px;
+}
+.grid button{padding:10px 3px;background:#eee}
+.grid button.done{background:#b9dfcf}
+.grid button.active{outline:2px solid #a76d91}
+.explanation{
+ background:#f3f7f4;padding:12px;border-radius:9px;margin-top:10px;
+}
+.hidden{display:none}
+.result{text-align:center}
+.result h2{font-size:30px;color:#946080}
+small{color:#777}
+@media(max-width:500px){
+ .container{padding:9px}
+ .card{padding:15px}
+ .grid{grid-template-columns:repeat(5,1fr)}
+}
+</style>
+</head>
+<body>
+<div class="container">
+
+<div class="header">
+<h1>🧬 BIOLOGY ONLINE ASSESSMENT</h1>
+<h3>ASESMEN BIOLOGI SMA KELAS X</h3>
+<p>SMAN 1 LUMAJANG</p>
+<p>By: Devi Amaliyah H., S.Pd., Gr.</p>
+</div>
+
+<div class="card" id="identity">
+<h3>📋 IDENTITAS PESERTA</h3>
+<label>Nama Lengkap</label>
+<input id="nama" placeholder="Masukkan nama lengkap" required>
+<label>Kelas</label>
+<input id="kelas" placeholder="Contoh: X-1" required>
+<label>Nomor Absen</label>
+<input id="absen" type="number" min="1" placeholder="Nomor absen" required>
+<button class="primary" onclick="startQuiz()">MULAI ASESMEN →</button>
+</div>
+
+<div class="card hidden" id="quiz">
+<div style="display:flex;justify-content:space-between">
+<b id="number">Soal 1 dari 30</b>
+<b id="answered">0/30 terjawab</b>
+</div>
+<div class="progress"><div id="progressBar"></div></div>
+<p><small>Petunjuk: Tentukan apakah pernyataan berikut BENAR atau SALAH.</small></p>
+<div class="question" id="question"></div>
+<label class="choice">
+<input type="radio" name="answer" value="true">
+<span>BENAR</span>
+</label>
+<label class="choice">
+<input type="radio" name="answer" value="false">
+<span>SALAH</span>
+</label>
+<div class="navigation">
+<button class="secondary" onclick="move(-1)">← Sebelumnya</button>
+<button class="primary" onclick="move(1)">Berikutnya →</button>
+</div>
+<div class="grid" id="questionGrid"></div>
+<p style="text-align:center">
+<button class="primary" onclick="submitQuiz()">KUMPULKAN JAWABAN</button>
+</p>
+</div>
+
+<div class="card hidden" id="result">
+<div class="result">
+<h2>HASIL ASESMEN</h2>
+<h1 id="score"></h1>
+<p id="summary"></p>
+<p id="student"></p>
+</div>
+<div id="review"></div>
+<p id="emailStatus"></p>
+<button class="secondary" onclick="window.print()">Cetak Hasil</button>
+</div>
+
+</div>
+
+<script>
+const questions = [
+{q:"Biologi merupakan ilmu yang mempelajari seluruh aspek kehidupan makhluk hidup.",a:true,e:"Benar. Biologi mempelajari makhluk hidup, struktur, fungsi, pertumbuhan, perkembangan, hingga interaksinya dengan lingkungan."},
+{q:"Cabang biologi yang mempelajari hubungan makhluk hidup dengan lingkungannya disebut anatomi.",a:false,e:"Salah. Cabang tersebut adalah ekologi. Anatomi mempelajari struktur bagian dalam tubuh."},
+{q:"Mikrobiologi merupakan cabang biologi yang mempelajari mikroorganisme.",a:true,e:"Benar. Mikrobiologi mempelajari organisme berukuran mikroskopis seperti bakteri dan jamur mikroskopis."},
+{q:"Genetika mempelajari pewarisan sifat dari induk kepada keturunannya.",a:true,e:"Benar. Genetika membahas gen, variasi, dan pewarisan karakter."},
+{q:"Botani adalah cabang biologi yang khusus mempelajari hewan.",a:false,e:"Salah. Botani mempelajari tumbuhan, sedangkan zoologi mempelajari hewan."},
+{q:"Biologi memiliki manfaat dalam bidang pertanian, kesehatan, peternakan, dan lingkungan.",a:true,e:"Benar. Ilmu biologi diterapkan dalam berbagai bidang kehidupan."},
+{q:"Hipotesis merupakan kesimpulan akhir yang sudah pasti benar dalam penelitian.",a:false,e:"Salah. Hipotesis adalah dugaan sementara yang harus diuji melalui penelitian."},
+{q:"Observasi merupakan salah satu langkah dalam metode ilmiah untuk mengumpulkan informasi.",a:true,e:"Benar. Observasi dilakukan melalui pengamatan menggunakan indra atau alat bantu."},
+{q:"Variabel kontrol merupakan variabel yang sengaja diubah oleh peneliti.",a:false,e:"Salah. Variabel yang sengaja diubah disebut variabel bebas. Variabel kontrol dijaga tetap."},
+{q:"Kesimpulan penelitian harus didasarkan pada data dan hasil analisis.",a:true,e:"Benar. Kesimpulan harus sesuai dengan bukti yang diperoleh selama penelitian."},
+{q:"Keanekaragaman hayati terdiri atas tingkat gen, jenis, dan ekosistem.",a:true,e:"Benar. Ketiga tingkat tersebut menunjukkan variasi kehidupan pada tingkat berbeda."},
+{q:"Perbedaan warna bunga pada tanaman mawar yang masih satu spesies dapat menunjukkan keanekaragaman gen.",a:true,e:"Benar. Variasi dalam satu spesies dapat disebabkan oleh perbedaan susunan gen."},
+{q:"Harimau, singa, dan kucing termasuk keanekaragaman tingkat gen karena semuanya hewan.",a:false,e:"Salah. Ketiganya merupakan jenis yang berbeda sehingga menunjukkan keanekaragaman tingkat jenis."},
+{q:"Hutan mangrove, terumbu karang, dan savana merupakan contoh keanekaragaman tingkat ekosistem.",a:true,e:"Benar. Ketiganya memiliki karakteristik lingkungan dan komunitas makhluk hidup yang berbeda."},
+{q:"Indonesia memiliki keanekaragaman hayati yang tinggi karena berada di wilayah tropis.",a:true,e:"Benar. Iklim tropis mendukung kondisi yang beragam bagi kehidupan berbagai organisme."},
+{q:"Komodo merupakan salah satu fauna endemik Indonesia.",a:true,e:"Benar. Komodo merupakan satwa asli Indonesia yang secara alami terdapat di wilayah Nusa Tenggara."},
+{q:"Klasifikasi makhluk hidup bertujuan mempersulit proses identifikasi organisme.",a:false,e:"Salah. Klasifikasi bertujuan mempermudah pengenalan, pembelajaran, dan identifikasi makhluk hidup."},
+{q:"Urutan takson dari tingkat tertinggi ke terendah pada sistem yang umum diajarkan adalah kingdom, filum/divisio, kelas, ordo, famili, genus, spesies.",a:true,e:"Benar. Urutan tersebut menunjukkan tingkatan klasifikasi dari kelompok besar menuju kelompok khusus."},
+{q:"Semakin rendah tingkatan takson, semakin banyak persamaan ciri organisme di dalamnya.",a:true,e:"Benar. Kelompok pada tingkat takson rendah memiliki hubungan kekerabatan yang lebih dekat."},
+{q:"Penulisan nama ilmiah menggunakan sistem binomial nomenklatur yang terdiri atas dua kata.",a:true,e:"Benar. Kata pertama menunjukkan genus dan kata kedua merupakan epitet spesifik."},
+{q:"Dalam penulisan nama ilmiah, kedua kata harus selalu diawali huruf kapital.",a:false,e:"Salah. Genus diawali huruf kapital, sedangkan epitet spesifik menggunakan huruf kecil."},
+{q:"Virus dapat berkembang biak secara mandiri tanpa memanfaatkan sel inang.",a:false,e:"Salah. Virus memerlukan sel inang untuk bereplikasi."},
+{q:"Virus memiliki materi genetik berupa DNA atau RNA.",a:true,e:"Benar. Virus membawa salah satu jenis asam nukleat tersebut sebagai materi genetik."},
+{q:"Kapsid merupakan lapisan protein yang melindungi materi genetik virus.",a:true,e:"Benar. Kapsid tersusun atas protein dan berfungsi melindungi asam nukleat."},
+{q:"Semua virus dapat diamati secara langsung menggunakan mikroskop cahaya biasa.",a:false,e:"Salah. Virus umumnya berukuran terlalu kecil untuk diamati dengan mikroskop cahaya biasa."},
+{q:"Bakteriofag merupakan virus yang menginfeksi bakteri.",a:true,e:"Benar. Bakteriofag adalah virus yang menggunakan bakteri sebagai sel inangnya."},
+{q:"Vaksinasi merupakan salah satu upaya pencegahan penyakit akibat virus tertentu.",a:true,e:"Benar. Vaksin membantu sistem kekebalan tubuh mengenali dan merespons patogen tertentu."},
+{q:"Ekosistem tersusun atas komponen biotik dan abiotik yang saling berinteraksi.",a:true,e:"Benar. Komponen biotik meliputi makhluk hidup, sedangkan abiotik meliputi air, tanah, cahaya, dan suhu."},
+{q:"Jamur dan bakteri selalu berperan sebagai produsen dalam rantai makanan.",a:false,e:"Salah. Banyak jamur dan bakteri berperan sebagai pengurai yang menguraikan sisa organisme."},
+{q:"Dalam rantai makanan, energi berpindah dari produsen ke konsumen.",a:true,e:"Benar. Produsen menangkap energi, kemudian energi diteruskan ke tingkat konsumen melalui proses makan dan dimakan."}
+];
+
+let current=0;
+let answers=Array(30).fill(null);
+let submitted=false;
+
+function startQuiz(){
+ const nama=document.getElementById("nama").value.trim();
+ const kelas=document.getElementById("kelas").value.trim();
+ const absen=document.getElementById("absen").value.trim();
+ if(!nama||!kelas||!absen||Number(absen)<1){
+  alert("Lengkapi identitas peserta terlebih dahulu!");
+  return;
+ }
+ document.getElementById("identity").classList.add("hidden");
+ document.getElementById("quiz").classList.remove("hidden");
+ createGrid();
+ showQuestion();
+}
+
+function saveAnswer(){
+ const selected=document.querySelector('input[name="answer"]:checked');
+ if(selected) answers[current]=selected.value==="true";
+}
+
+function showQuestion(){
+ const item=questions[current];
+ document.getElementById("number").textContent=`Soal ${current+1} dari 30`;
+ document.getElementById("question").textContent=item.q;
+ document.querySelectorAll('input[name="answer"]').forEach(r=>{
+  r.checked=answers[current]===null?false:r.value==String(answers[current]);
+ });
+ document.getElementById("answered").textContent=
+ answers.filter(x=>x!==null).length+"/30 terjawab";
+ document.getElementById("progressBar").style.width=
+ (answers.filter(x=>x!==null).length/30*100)+"%";
+ updateGrid();
+}
+
+function move(direction){
+ if(submitted)return;
+ saveAnswer();
+ current=Math.max(0,Math.min(29,current+direction));
+ showQuestion();
+}
+
+function createGrid(){
+ const grid=document.getElementById("questionGrid");
+ grid.innerHTML="";
+ questions.forEach((q,i)=>{
+  const b=document.createElement("button");
+  b.textContent=i+1;
+  b.onclick=()=>{saveAnswer();current=i;showQuestion()};
+  grid.appendChild(b);
+ });
+}
+
+function updateGrid(){
+ document.querySelectorAll("#questionGrid button").forEach((b,i)=>{
+  b.className=(answers[i]!==null?"done ":"")+
+              (i===current?"active":"");
+ });
+}
+
+async function submitQuiz(){
+ saveAnswer();
+ const kosong=answers.filter(x=>x===null).length;
+ if(kosong>0){
+  alert(`Masih ada ${kosong} soal yang belum dijawab.`);
+  return;
+ }
+ if(!confirm("Apakah Anda yakin ingin mengumpulkan jawaban?")){
+  return;
+ }
+ submitted=true;
+ const benar=answers.filter((x,i)=>x===questions[i].a).length;
+ const salah=30-benar;
+ const nilai=Math.round(benar/30*100);
+
+ document.getElementById("quiz").classList.add("hidden");
+ document.getElementById("result").classList.remove("hidden");
+ document.getElementById("score").textContent=nilai;
+ document.getElementById("summary").textContent=
+ `Benar: ${benar} | Salah: ${salah} | Total: 30 soal`;
+ document.getElementById("student").textContent=
+ `Nama: ${document.getElementById("nama").value} | Kelas: ${document.getElementById("kelas").value} | Absen: ${document.getElementById("absen").value}`;
+
+ let review="";
+ questions.forEach((q,i)=>{
+  const benarSiswa=answers[i]===q.a;
+  review+=`
+  <div class="card">
+  <b>Soal ${i+1}.</b> ${q.q}<br>
+  Jawaban Anda: <b>${answers[i]?"BENAR":"SALAH"}</b><br>
+  Kunci: <b>${q.a?"BENAR":"SALAH"}</b>
+  <div class="explanation">
+  ${benarSiswa?"✓ Jawaban benar":"✗ Jawaban belum tepat"}<br>
+  <b>Pembahasan:</b> ${q.e}
+  </div></div>`;
+ });
+ document.getElementById("review").innerHTML=review;
+
+ await sendEmail({
+  nama:document.getElementById("nama").value,
+  kelas:document.getElementById("kelas").value,
+  absen:document.getElementById("absen").value,
+  nilai,benar,salah,
+  answers:answers.map((a,i)=>({
+   nomor:i+1,
+   jawaban:a?"BENAR":"SALAH",
+   kunci:questions[i].a?"BENAR":"SALAH",
+   status:a===questions[i].a?"BENAR":"SALAH"
+  }))
+ });
+}
+
+async function sendEmail(data){
+ const status=document.getElementById("emailStatus");
+ status.textContent="Mengirim hasil asesmen ke email guru...";
+ try{
+  await fetch("GANTI_DENGAN_URL_GOOGLE_APPS_SCRIPT",{
+   method:"POST",
+   mode:"no-cors",
+   headers:{"Content-Type":"text/plain;charset=utf-8"},
+   body:JSON.stringify(data)
+  });
+  status.textContent=
+  "Permintaan pengiriman hasil telah dikirim. Periksa email guru untuk memastikan hasil diterima.";
+ }catch(error){
+  status.textContent=
+  "Pengiriman email mengalami kendala. Silakan hubungi guru.";
+ }
+}
+</script>
+</body>
+</html>
